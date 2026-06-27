@@ -3,12 +3,13 @@ import argparse
 
 from dotenv import load_dotenv # type: ignore
 from google import genai
-from google.genai import types
+from google.genai import types # type: ignore
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
 
     load_dotenv()
@@ -20,19 +21,21 @@ def main() -> None:
     messages: list[types.Content] = [
         types.Content(role="user", parts=[types.Part(text=args.user_prompt)])
     ]
-    generate_content(client, messages)
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}")
+    generate_content(client, messages, args.verbose)
 
 
-def generate_content(client: genai.Client, messages: list[types.Content]) -> None:
+def generate_content(client: genai.Client, messages: list[types.Content], verbose: bool) -> None:
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=messages,
     )
     if not response.usage_metadata:
         raise RuntimeError("failed API request")
-    
-    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+    if verbose:
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
     print("Response:")
     print(response.text)
 
